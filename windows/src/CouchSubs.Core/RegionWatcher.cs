@@ -745,7 +745,8 @@ public sealed partial class RegionWatcher
     private void NoteAcrossOwn(Candidate candidate, WatchedArea area, IReadOnlyList<TextBox> cut)
     {
         var readable = candidate.Key.Length > 0
-            && !(area.Auto && Allows is { } allows && Kind(area, candidate, MapShown(area)) is { } kind && !allows(kind))
+            && !(area.Auto && Allows is { } allows
+                 && Kind(area, candidate, MapShown(area), allows(ScreenTextKind.Menu)) is { } kind && !allows(kind))
             && !(area.Auto && ScreenTextNoise.IsNoise(string.Join(' ', candidate.Paragraphs), area.Menu || IsUiLabel(candidate)));
         IEnumerable<TextBox> blocks = candidate.Blocks is { } list ? list.Select(block => block.Box)
             : candidate.Box is { } box ? [box] : [];
@@ -2385,7 +2386,7 @@ public sealed partial class RegionWatcher
     {
         if (!area.Auto || consoleScreen || !HoldsParagraph(candidate.Blocks)) return [];
         lock (worldText) if (worldText.TryGetValue(candidate.Text, out var until) && until > now()) return [];
-        if (Allows is { } allows && Kind(area, candidate, MapShown(area)) is { } kind && !allows(kind)) return [];
+        if (Allows is { } allows && Kind(area, candidate, MapShown(area), allows(ScreenTextKind.Menu)) is { } kind && !allows(kind)) return [];
         var texts = BlockTexts(candidate);
         return [.. candidate.Blocks!.Select((block, c) => (Group: c, Item: block.Rows >= FlatRows && block.Count == 1 ? FreshRow(block, texts[c].Text) : null))
             .Where(row => row.Item is not null).Select(row => (row.Group, row.Item!))];
@@ -2566,11 +2567,13 @@ public sealed partial class RegionWatcher
     /// satırı, menü) ya da okunan yazıdan çıkar. Kullanıcının kendi alanı null (her zaman çevrilir).
     /// </summary>
     /// <remarks><paramref name="map"/>: harita açık (<see cref="MapShown"/>); kartın başlıksız okunan açıklaması görevdir
-    /// (<see cref="ScreenTextKinds.IsMapCardText"/>).</remarks>
-    internal static ScreenTextKind? Kind(WatchedArea area, Candidate candidate, bool map = false)
+    /// (<see cref="ScreenTextKinds.IsMapCardText"/>). <paramref name="menusOn"/>: Ayarlar'da menüler açık (menü alanındaki
+    /// harita tuş çubuğu ve sekmeler için, <see cref="ScreenTextKinds.MenuKind"/>).</remarks>
+    internal static ScreenTextKind? Kind(WatchedArea area, Candidate candidate, bool map = false, bool menusOn = false)
     {
         if (area.Auto && candidate.MissionCard) return ScreenTextKind.Mission;
-        if (ScreenTextKinds.Of(area) is { } kind) return kind;
+        if (ScreenTextKinds.Of(area) is { } kind)
+            return kind == ScreenTextKind.Menu ? ScreenTextKinds.MenuKind(candidate.Paragraphs, candidate.Box, map, menusOn) : kind;
         return area.Auto ? ScreenTextKinds.Of(candidate.Paragraphs, candidate.Box, map) : null;
     }
 
@@ -2596,7 +2599,8 @@ public sealed partial class RegionWatcher
         // Harita açık mı (CS-8H8GWC): kartın başlıksız okunan açıklaması yardım değil görevdir.
         if (area.Auto && candidate.MissionCard) Interlocked.Exchange(ref cardSeenAt, now());
         var map = area.Auto && MapShown(area);
-        var unwanted = area.Auto && Allows is { } allows && Kind(area, candidate, map) is { } kind && !allows(kind);
+        var kind = area.Auto ? Kind(area, candidate, map, Allows?.Invoke(ScreenTextKind.Menu) ?? true) : null;
+        var unwanted = kind is { } found && Allows is { } allows && !allows(found);
         // Arayüz sözlüğündeki tek sözcüklük menü/ipucu etiketi ("Map", "Settings", "EXIT") ve tuş simgeli ipucu kısa olsa da
         // menü etiketi gibi çevrilir: kısa metin filtresi (en az 8 harf, iki sözcük) menü durumu kısa süre kaçınca onları
         // atıyordu (Sinan Bey, beta.93: "Map", "Settings", "EXIT" İngilizce kaldı).
@@ -2607,7 +2611,7 @@ public sealed partial class RegionWatcher
             : candidate.Key.Length == 0 ? "yazı okunmadı"
             : ScreenTextNoise.IsNoise(string.Join(' ', candidate.Paragraphs), labelLike) ? "gürültü ya da kısa yazı"
             : !area.Menu && area.Id != MissionLine.AreaId && IsWorldText(candidate) ? "dünya yazısı (yeri ya da boyu değişti)"
-            : unwanted ? $"kapalı tür ({Kind(area, candidate, map)})"
+            : unwanted ? $"kapalı tür ({kind})"
             : null;
         // Kutunun yeri de (CS-J2BUG2): görev hedefi mi, haritanın kartı mı, yer adı mı günlükten ayrılsın.
         var rejectedBox = rejected?.StartsWith("kapalı tür", StringComparison.Ordinal) == true && candidate.Box is { } rejectedAt
