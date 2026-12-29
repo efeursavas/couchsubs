@@ -22,8 +22,8 @@ defaults:
 jobs:
   build:
     name: VaderSubs (Mac)
-    # macos-26 kuyruğunda yer bulunamadı (kapasite); macos-15 üzerinde en yeni Xcode seçilir.
-    runs-on: macos-15
+    # Apple Silicon koşucularında iki kez yer bulunamadı (kapasite). Intel koşucusunda arm64 için çapraz derlenir.
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
       - name: Derle
         working-directory: mac
         run: |
-          xcodebuild -scheme CouchSubs -configuration Release -destination 'platform=macOS,arch=arm64' \
+          xcodebuild -scheme CouchSubs -configuration Release -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
             build > "$RUNNER_TEMP/mac.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/mac.log" | sort -u; tail -60 "$RUNNER_TEMP/mac.log"; exit 1; }
           grep -E "BUILD SUCCEEDED" "$RUNNER_TEMP/mac.log"
