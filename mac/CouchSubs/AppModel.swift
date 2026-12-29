@@ -1172,6 +1172,12 @@ final class AppModel: ObservableObject {
     /// Model indiriliyorsa ilerleme (0…1).
     @Published var dubbingDownload: Double?
     @Published var dubbingError: String?
+    /// VaderSubs: paketin önceden seslendirilmesi (Ayarlar › Türkçe Seslendirme).
+    @Published var prevoiceRunning = false
+    @Published var prevoiceDone = 0
+    @Published var prevoiceTotal = 0
+    @Published var prevoiceMessage: String?
+    private var prevoiceStop = false
     @Published var dubbingModelReady = DubbingModelStore.isReady
 
     // Bilgisayar ekranındaki altyazı penceresi (bkz. AppModel+ComputerScreen.swift)
@@ -5256,6 +5262,36 @@ extension AppModel {
         try? await startServer()
         makeDubber().preview(voice)
     }
+
+    /// VaderSubs: seçili oyunun paketindeki satırları önceden seslendirir; oyunda bu satırlar beklemeden çalar.
+    func prevoiceCurrentGame(fresh: Bool = false) async {
+        guard !prevoiceRunning, dubbingModelReady else { return }
+        dubbingError = nil
+        prevoiceMessage = nil
+        guard let title = gameChoice.sense.current?.name ?? packs.scopeTitle else {
+            prevoiceMessage = "Önce oyunu seç ya da biraz oyna: paket bulununca seslendirme başlar."
+            return
+        }
+        let lines = await Task.detached(priority: .userInitiated) { PrevoiceSource.lines(forGame: title) }.value
+        guard !lines.isEmpty else {
+            prevoiceMessage = "\(title) için senin paketlerinde satır bulunamadı."
+            return
+        }
+        if fresh { SpeechCache.clearPacked() }
+        try? await startServer()
+        prevoiceRunning = true
+        prevoiceStop = false
+        prevoiceTotal = lines.count
+        prevoiceDone = 0
+        let made = await makeDubber().prevoice(lines, progress: { [weak self] done in self?.prevoiceDone = done },
+                                               cancelled: { [weak self] in self?.prevoiceStop ?? true })
+        prevoiceRunning = false
+        prevoiceMessage = prevoiceStop
+            ? "Durduruldu: \(made) satır hazırlandı. Yeniden basınca kaldığı yerden sürer."
+            : "\(title): \(made) yeni satır hazırlandı, toplam \(lines.count) satır hazır."
+    }
+
+    func stopPrevoice() { prevoiceStop = true }
 
     func assignVoice(_ voice: DubbingVoice, to name: String) {
         settings.dubbing.cast.assign(voice, to: name)

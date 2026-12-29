@@ -67,6 +67,30 @@ struct DubbingCard: View {
                         }
                     }
                     if model.settings.dubbing.engine == .natural {
+                        // VaderSubs: paketi önceden seslendirme (gecikmesiz dublaj).
+                        Divider().overlay(Color.csBorder)
+                        VStack(alignment: .leading, spacing: DS.space("s")) {
+                            Text(verbatim: "Hazır sesler").font(.dsCardTitle)
+                            Text(verbatim: "Seçili oyunun paketindeki satırları önceden seslendirir. Oyunda bu satırlar beklemeden çalar; senaryodan yapılan paketlerde her karakter kendi sesiyle konuşur. Oynamadan önce bir kez çalıştır, yarıda kalırsa kaldığı yerden sürer.")
+                                .dsMuted(.dsBody)
+                            if model.prevoiceRunning {
+                                ProgressView(value: Double(model.prevoiceDone), total: Double(max(1, model.prevoiceTotal))) {
+                                    Text(verbatim: "Seslendiriliyor… \(model.prevoiceDone) / \(model.prevoiceTotal)")
+                                }
+                                Button { model.stopPrevoice() } label: { Text(verbatim: "Durdur") }
+                                    .buttonStyle(DSButtonStyle(kind: .secondary)).fixedSize()
+                            } else {
+                                HStack(spacing: DS.space("s")) {
+                                    Button { Task { await model.prevoiceCurrentGame() } } label: { Text(verbatim: "Oyunun Paketini Seslendir") }
+                                        .buttonStyle(DSButtonStyle(kind: .primary)).fixedSize()
+                                    Button { Task { await model.prevoiceCurrentGame(fresh: true) } } label: { Text(verbatim: "Baştan Seslendir") }
+                                        .buttonStyle(DSButtonStyle(kind: .secondary)).fixedSize()
+                                }
+                            }
+                            if let message = model.prevoiceMessage {
+                                Text(verbatim: message).dsMuted(.dsBody)
+                            }
+                        }
                         HintText(text: "Voices: Pocket TTS Turkish (wite-tech, CC BY 4.0) with Kyutai's pocket-tts. The voices are synthetic, not real people.")
                     }
                 }

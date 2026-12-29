@@ -141,16 +141,52 @@ final class Dubber {
                 return (audio, preview)
             }
         }
+        // VaderSubs: hazır ses varsa (paketten önceden seslendirilmiş ya da daha önce üretilmiş) beklemeden çalar.
+        if !preview, let ready = SpeechCache.lookup(line.turkish, voice: voice) {
+            return Task { (ready, preview) }
+        }
         let text = SpeechText.prepare(line.turkish, emotion: SpeechEmotion.guess(english: line.english))
         let url = URL(string: "http://127.0.0.1:\(serverPort)/voices/\(voice.rawValue).wav")!
+        let cacheFile = SpeechCache.voiceFile(line.turkish, voice: voice)
         return Task { [engine, weak self] in
             do {
-                return (try await engine.synthesize(text, voice: url).tightened(), preview)
+                let audio = try await engine.synthesize(text, voice: url).tightened()
+                if !preview { SpeechCache.save(audio, to: cacheFile) }
+                return (audio, preview)
             } catch {
                 if !Task.isCancelled { await MainActor.run { self?.onError?(error.localizedDescription) } }
                 return nil
             }
         }
+    }
+
+    /// VaderSubs: paketteki satırları önceden seslendirir. Konuşanı belli satır o karakterin sesini alır (yeni adlara
+    /// ses atanır ve kaydedilir), konuşanı belli olmayan satır anlatıcı sesini. Hazır olanlar atlanır. Dönen değer:
+    /// yeni hazırlanan satır sayısı.
+    func prevoice(_ lines: [PrevoiceSource.Line], progress: @escaping @MainActor (Int) -> Void,
+                  cancelled: @escaping @MainActor () -> Bool) async -> Int {
+        publishVoices()
+        do { try await engine.start() } catch {
+            onError?(error.localizedDescription)
+            return 0
+        }
+        var made = 0
+        for (index, item) in lines.enumerated() {
+            if cancelled() || Task.isCancelled { break }
+            if !SpeechCache.hasPacked(item.turkish) {
+                let before = cast
+                let voice = cast.voice(for: SpokenLine(speaker: item.speaker, english: "", turkish: item.turkish))
+                if cast.assignments != before.assignments { onCastChanged?(cast) }
+                let url = URL(string: "http://127.0.0.1:\(serverPort)/voices/\(voice.rawValue).wav")!
+                let text = SpeechText.prepare(item.turkish)
+                if let audio = try? await engine.synthesize(text, voice: url).tightened() {
+                    SpeechCache.save(audio, to: SpeechCache.packFile(item.turkish))
+                    made += 1
+                }
+            }
+            progress(index + 1)
+        }
+        return made
     }
 
     private func play(_ audio: SpeechAudio, on output: DubbingOutput) async {
