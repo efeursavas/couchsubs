@@ -1148,10 +1148,10 @@ struct DSBrand: View {
         HStack(spacing: DS.space("s")) {
             // Üst çubukta durağan: SwiftUI'nin sonsuz animasyonu boştayken her kare çizim ister (boşta ≤ %2 işlemci).
             DSLogoMark(height: 26, breathing: false)
-            Text(verbatim: "CouchSubs").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.dsText)
+            Text(verbatim: "VaderSubs").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.dsText)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "CouchSubs"))
+        .accessibilityLabel(Text(verbatim: "VaderSubs"))
     }
 }
 

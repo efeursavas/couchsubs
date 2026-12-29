@@ -87,6 +87,7 @@ targets:
       path: CouchSubs/Info.plist
       properties:
         CFBundleDisplayName: VaderSubs
+        CFBundleName: VaderSubs
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities

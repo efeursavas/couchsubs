@@ -49,7 +49,7 @@ private struct IntroView: View {
             VStack(spacing: DS.space("xl")) {
                 IntroLogo(stage: stage)
                     .frame(width: 240, height: 185)
-                Text(verbatim: "CouchSubs")
+                Text(verbatim: "VaderSubs")
                     .font(.system(size: 34, weight: .bold))
                     .tracking(-0.68)
                     .foregroundStyle(Color(red: 0.953, green: 0.933, blue: 0.894))
