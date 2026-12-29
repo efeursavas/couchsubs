@@ -1104,24 +1104,12 @@ struct DSLogoMark: View {
     @State private var narrow = false
 
     var body: some View {
-        let scale = height / 464
-        let width = 640 * scale
-        ZStack(alignment: .topLeading) {
-            rect(282, 290, 460, 320, 52, .dsLogoBack, scale)
-            bar(367, 362, 290, 50, scale, delay: 0)
-            bar(414, 436, 196, 50, scale, delay: 0.2)
-            Group {
-                rect(262, 690, 40, 44, 12, .dsLogoSeat, scale)
-                rect(722, 690, 40, 44, 12, .dsLogoSeat, scale)
-                rect(202, 446, 112, 254, 56, .dsLogoSeat, scale)
-                rect(710, 446, 112, 254, 56, .dsLogoSeat, scale)
-                rect(202, 574, 620, 126, 56, .dsLogoSeat, scale)
-            }
-        }
-        .frame(width: width, height: height, alignment: .topLeading)
-        // Nefes yalnız hareket kapısı açıkken (çeviri sürerken, hareketi azaltta, arka planda durur).
-        .onAppear { narrow = breathing && gate.ambient }
-        .onChange(of: gate.ambient) { open in narrow = breathing && open }
+        // VaderSubs: kanepe işareti yerine kendi simgesi (Assets "Logo", design/vadersubs-logo.svg).
+        Image("Logo")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: height, height: height)
         .accessibilityHidden(true)
     }
 
