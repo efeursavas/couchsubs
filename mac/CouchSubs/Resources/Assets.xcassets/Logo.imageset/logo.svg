@@ -6,7 +6,24 @@
     </linearGradient>
   </defs>
   <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
-  <path d="M292 214 H408 L512 512 L616 214 H732 L566 650 H458 Z" fill="#f4f5fb"/>
-  <rect x="236" y="716" width="552" height="58" rx="29" fill="#f5b83d"/>
-  <rect x="320" y="808" width="384" height="46" rx="23" fill="#f5b83d" opacity="0.75"/>
+  <!-- Kumanda gövdesi: iki tutamaç aşağıda birleşerek büyük bir V çiziyor -->
+  <path d="M250 330 Q250 290 300 290 H724 Q774 290 774 330 L812 600 Q826 690 760 700 Q712 706 690 650 L640 520 H384 L334 650 Q312 706 264 700 Q198 690 212 600 Z" fill="#f4f5fb"/>
+  <!-- Sol yön tuşu: dört küçük V -->
+  <g fill="#2b2f6b">
+    <path d="M330 372 l28 34 l28 -34 h-18 l-10 12 l-10 -12 z" transform="rotate(180 358 389)"/>
+    <path d="M330 452 l28 34 l28 -34 h-18 l-10 12 l-10 -12 z"/>
+    <path d="M290 412 l34 28 l-34 28 v-18 l12 -10 l-12 -10 z" transform="rotate(180 307 440)"/>
+    <path d="M392 412 l34 28 l-34 28 v-18 l12 -10 l-12 -10 z"/>
+  </g>
+  <!-- Ortada büyük V -->
+  <path d="M466 358 H498 L512 398 L526 358 H558 L528 432 H496 Z" fill="#f5b83d"/>
+  <!-- Sağ tuşlar: düz noktalar -->
+  <g fill="#2b2f6b">
+    <circle cx="666" cy="380" r="22"/>
+    <circle cx="666" cy="480" r="22"/>
+    <circle cx="616" cy="430" r="22"/>
+    <circle cx="716" cy="430" r="22"/>
+  </g>
+  <!-- Altyazı çizgisi -->
+  <rect x="300" y="780" width="424" height="52" rx="26" fill="#f5b83d"/>
 </svg>
