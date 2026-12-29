@@ -21,6 +21,11 @@ enum SpeechCache {
         root.appendingPathComponent("pack/\(key(turkish)).wav")
     }
 
+    /// Paket Yapıcı'nın ElevenLabs ya da Azure ile hazırladığı ses: en önce bu çalar, "Baştan Seslendir" silmez.
+    static func studioFile(_ turkish: String) -> URL {
+        root.appendingPathComponent("studio/\(key(turkish)).wav")
+    }
+
     /// Canlı üretilip saklanan ses (seçilen sese göre).
     static func voiceFile(_ turkish: String, voice: DubbingVoice) -> URL {
         root.appendingPathComponent("\(voice.rawValue)/\(key(turkish)).wav")
@@ -32,7 +37,7 @@ enum SpeechCache {
     }
 
     static func lookup(_ turkish: String, voice: DubbingVoice) -> SpeechAudio? {
-        load(packFile(turkish)) ?? load(voiceFile(turkish, voice: voice))
+        load(studioFile(turkish)) ?? load(packFile(turkish)) ?? load(voiceFile(turkish, voice: voice))
     }
 
     static func save(_ audio: SpeechAudio, to url: URL) {
@@ -41,7 +46,7 @@ enum SpeechCache {
     }
 
     static func hasPacked(_ turkish: String) -> Bool {
-        FileManager.default.fileExists(atPath: packFile(turkish).path)
+        FileManager.default.fileExists(atPath: studioFile(turkish).path) || FileManager.default.fileExists(atPath: packFile(turkish).path)
     }
 
     /// Önceden hazırlanan seslerin hepsini siler (karakter sesleri değişince yeniden hazırlamak için).
