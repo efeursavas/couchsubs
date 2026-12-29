@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Bu depoda GitHub Actions koşucusu atanıyor mu? (Linux'ta kısa deneme)
+name: vadersubs-kontrol
+on:
+  push:
+    branches: [vadersubs]
+    paths: [".github/workflows/vadersubs-kontrol.yml"]
+permissions:
+  contents: read
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "koşucu atandı"; uname -a
